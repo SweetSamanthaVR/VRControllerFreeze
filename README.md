@@ -7,7 +7,7 @@
 <p align="center">Freeze a VR controller's position in SteamVR: the in-game hand stays put while you move the real controller, and its buttons, sticks, triggers, finger tracking and vibration keep working.</p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="VR Controller Freeze with the left hand frozen and the right hand live" width="720">
+  <img src="docs/screenshot.png" alt="VR Controller Freeze connected to SteamVR with both hands live, Auto-freeze on and Start with SteamVR on" width="720">
 </p>
 
 Made for VRChat on a Meta Quest Pro connected to SteamVR through **Steam Link**. Freeze a hand and the avatar's hand stays exactly where it was, however you move the real controller. Unfreeze it and the hand follows the controller again.
