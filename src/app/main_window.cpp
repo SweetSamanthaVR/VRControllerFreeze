@@ -38,11 +38,14 @@ constexpr int kButtonHeight = 36;
 constexpr int kToolbarHeight = 32;
 constexpr int kPillHeight = 30;
 constexpr int kInitialClientWidth = 880;
-constexpr int kInitialClientHeight = 780;
+constexpr int kInitialClientHeight = 826;
 constexpr int kMinClientWidth = 720;
-constexpr int kMinClientHeight = 660;
+constexpr int kMinClientHeight = 706;
 
-enum ControlId { IDC_LEFT = 1001, IDC_RIGHT, IDC_BOTH, IDC_BINDINGS, IDC_RELEASE, IDC_LOG, IDC_DIAGNOSTICS, IDC_OPEN_LOG, IDC_CLEAR_LOG, IDC_THEME };
+enum ControlId {
+    IDC_LEFT = 1001, IDC_RIGHT, IDC_BOTH, IDC_BINDINGS, IDC_RELEASE, IDC_LOG, IDC_DIAGNOSTICS, IDC_OPEN_LOG, IDC_CLEAR_LOG, IDC_THEME,
+    IDC_AUTO_FREEZE, IDC_AUTO_START
+};
 
 struct Palette {
     COLORREF background;
@@ -204,6 +207,14 @@ bool MainWindow::Create(HINSTANCE instance, const std::wstring& title, bool dark
     return true;
 }
 
+bool MainWindow::ActivateExisting() {
+    HWND existing = ::FindWindowW(kWindowClass, nullptr);
+    if (!existing) return false;
+    if (::IsIconic(existing)) ::ShowWindow(existing, SW_RESTORE);
+    ::SetForegroundWindow(existing);
+    return true;
+}
+
 void MainWindow::Show(int showCommand) {
     ::ShowWindow(hwnd_, showCommand);
     ::UpdateWindow(hwnd_);
@@ -319,7 +330,8 @@ LRESULT MainWindow::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             {IDC_BOTH, Command::ToggleBoth},         {IDC_RELEASE, Command::EmergencyRelease},
             {IDC_BINDINGS, Command::Bindings},       {IDC_DIAGNOSTICS, Command::Diagnostics},
             {IDC_OPEN_LOG, Command::OpenLogFolder},  {IDC_CLEAR_LOG, Command::ClearLog},
-            {IDC_THEME, Command::ToggleTheme},
+            {IDC_THEME, Command::ToggleTheme},       {IDC_AUTO_FREEZE, Command::ToggleAutoFreeze},
+            {IDC_AUTO_START, Command::ToggleAutoStart},
         };
         for (const auto& button : kButtons) {
             if (LOWORD(wParam) == button.id && callbacks_.onCommand) callbacks_.onCommand(button.command);
@@ -411,6 +423,8 @@ void MainWindow::CreateControls() {
     bothButton_ = CreateButton(L"Freeze Both", IDC_BOTH, ButtonStyle::Secondary, Surface::Window);
     bindingsButton_ = CreateButton(L"SteamVR Bindings", IDC_BINDINGS, ButtonStyle::Secondary, Surface::Window);
     releaseButton_ = CreateButton(L"Emergency Release", IDC_RELEASE, ButtonStyle::Danger, Surface::Window);
+    autoFreezeButton_ = CreateButton(L"Auto-freeze: Off", IDC_AUTO_FREEZE, ButtonStyle::Secondary, Surface::Window);
+    autoStartButton_ = CreateButton(L"Start with SteamVR: Off", IDC_AUTO_START, ButtonStyle::Quiet, Surface::Window);
     log_ = ::CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL,
                              0, 0, 0, 0, hwnd_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_LOG)), nullptr, nullptr);
     ::SendMessageW(log_, EM_SETLIMITTEXT, kMaxLogChars, 0);
@@ -505,6 +519,11 @@ void MainWindow::Layout() {
     ::MoveWindow(bothButton_, margin, y, Scale(160), buttonHeight, TRUE);
     ::MoveWindow(bindingsButton_, margin + Scale(160) + gap, y, Scale(170), buttonHeight, TRUE);
     ::MoveWindow(releaseButton_, right - Scale(180), y, Scale(180), buttonHeight, TRUE);
+    y += buttonHeight + Scale(10);
+
+    // Options that change how the app behaves, each showing its current setting.
+    ::MoveWindow(autoFreezeButton_, margin, y, Scale(160), buttonHeight, TRUE);
+    ::MoveWindow(autoStartButton_, margin + Scale(160) + gap, y, Scale(210), buttonHeight, TRUE);
     y += buttonHeight + Scale(22);
 
     // The Live Log fills the space down to the toolbar; the window draws its border.
@@ -539,6 +558,11 @@ void MainWindow::UpdateCardButtons() {
     update(leftButton_, view_.left.held, view_.left.canFreeze, L"Freeze Left", L"Unfreeze Left");
     update(rightButton_, view_.right.held, view_.right.canFreeze, L"Freeze Right", L"Unfreeze Right");
     ::SetWindowTextW(bothButton_, (view_.left.held && view_.right.held) ? L"Unfreeze Both" : L"Freeze Both");
+    ::SetWindowTextW(autoFreezeButton_, view_.autoFreeze ? L"Auto-freeze: On" : L"Auto-freeze: Off");
+    ::SetWindowTextW(autoStartButton_, view_.autoStart ? L"Start with SteamVR: On" : L"Start with SteamVR: Off");
+    // Shown quiet but clickable while SteamVR is not connected, so a click still logs the reason.
+    buttons_[autoStartButton_].style = view_.autoStartAvailable ? ButtonStyle::Secondary : ButtonStyle::Quiet;
+    ::InvalidateRect(autoStartButton_, nullptr, FALSE);
 }
 
 void MainWindow::Paint(HDC dc) {

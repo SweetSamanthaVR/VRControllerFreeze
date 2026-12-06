@@ -7,4 +7,10 @@ namespace vr_controller_freeze::app {
 bool LoadDarkMode();
 void SaveDarkMode(bool dark);
 
+// Off until the user turns them on.
+bool LoadAutoFreeze();
+void SaveAutoFreeze(bool enabled);
+bool LoadStartWithSteamVr();
+void SaveStartWithSteamVr(bool enabled);
+
 } // namespace vr_controller_freeze::app

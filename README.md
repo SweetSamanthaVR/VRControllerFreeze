@@ -20,6 +20,8 @@ Made for VRChat on a Meta Quest Pro connected to SteamVR through **Steam Link**.
 - **Emergency Release** unfreezes both hands at once, and the Live Log confirms it
 - **Press and hold a thumbstick** to freeze or unfreeze that hand without taking off the headset; a normal click is left to the game, and the button can be changed in SteamVR Bindings
 - Put the controllers down and let them sleep: frozen hands stay exactly where they are, and do not jump when the controllers wake
+- **Auto-freeze** (remembered): any hand whose controller falls asleep or stops tracking holds its last position until the controller wakes, without pressing Freeze
+- **Start with SteamVR** (optional): SteamVR opens the app for you whenever SteamVR starts
 - Clear warnings when a frozen hand moves to another device (for example hand tracking), and a stated reason for every freeze that is refused
 - Fail-safe driver: lets go of both hands within three seconds if the app closes, crashes or stops responding (see [Safety](#safety))
 - Works alongside other pose hooks such as Space Calibrator and SmoothTracking
@@ -62,7 +64,7 @@ Keep the project folder where it is: SteamVR loads the driver from inside it.
 
 1. Connect the Quest through Steam Link so SteamVR is running.
 2. Start `VRControllerFreeze.exe`, in the folder you extracted (or in `build\dist` if you built it yourself).
-3. Check the status pills at the top: SteamVR **Connected**, freeze driver **Running** and pose hook **Active**, each with a green dot. Each hand's card shows its controller and a green dot for "Movement coming through".
+3. Check the status pills at the top: SteamVR **Connected**, freeze driver **Running** and pose hook **Active**, each with a green dot. SteamVR shows **No headset** while SteamVR is open but the Quest has not connected yet; the app connects on its own once it does. Each hand's card shows its controller and a green dot for "Movement coming through".
 4. Click **Freeze Left** or **Freeze Right** in a hand's card. The card turns blue and says **Frozen**; click **Unfreeze** to let go.
 
 From the headset, **press a thumbstick in and hold it** to freeze that hand; do the same again to unfreeze it. The controller buzzes once for a freeze and twice for an unfreeze. A normal click of the thumbstick still goes to the game.
@@ -71,7 +73,9 @@ Amber means something needs your attention and red means something went wrong; t
 
 A freeze holds one device. If SteamVR moves a hand to a different device (for example when the Quest switches from controllers to hand tracking), the freeze stops affecting that hand. The hand's card turns amber with **Not in effect**, and the Live Log explains; unfreeze and freeze again.
 
-**Auto-freeze:** start the app with the command `--auto-freeze`, this can be done by creating a shortcut, putting the target field in quotes, then adding `--auto-freeze` at the end. Each hand then holds its last tracked position while its controller is asleep or not tracking, and follows the controller again when it wakes.
+**Auto-freeze:** click **Auto-freeze: Off** to turn it on; the app remembers it. Each hand then holds its last tracked position while its controller is asleep or not tracking, and follows the controller again when it wakes. Starting the app with `--auto-freeze` (for example from a shortcut whose target ends in `--auto-freeze`) also turns it on, for that run only.
+
+**Start with SteamVR:** while SteamVR is connected, click **Start with SteamVR: Off** to have SteamVR open the app every time SteamVR starts. It is also listed in SteamVR's Settings under Startup / Shutdown, Choose Startup Overlay Apps, where it can be turned off too. If you move the app's folder, run `install-driver.cmd` again and turn it back on.
 
 ## Controls
 
@@ -82,6 +86,8 @@ A freeze holds one device. If SteamVR moves a hand to a different device (for ex
 | Press a thumbstick in and hold it | Freeze or unfreeze that hand from the headset (default) |
 | **Emergency Release** | Unfreeze both hands at once, confirmed in the Live Log |
 | **SteamVR Bindings** | Open SteamVR's bindings editor to change the thumbstick button |
+| **Auto-freeze** | Hold each hand in place while its controller sleeps or stops tracking (remembered) |
+| **Start with SteamVR** | Have SteamVR open the app whenever SteamVR starts (needs SteamVR connected to change) |
 | **Diagnostics** | Show the driver, pose hook and per-hand details |
 | **Open Log Folder** | Open the folder holding the saved log |
 | **Clear Log** | Empty the Live Log and the saved log file |
@@ -94,6 +100,8 @@ The Live Log explains what is happening. Common messages:
 | Live Log says | What to do |
 |---|---|
 | SteamVR is not running | Start SteamVR; the app connects on its own. |
+| SteamVR is running, but no headset is connected | Connect the Quest through Steam Link; the app connects on its own. |
+| SteamVR is running, but it did not accept this app's connection | The Live Log names SteamVR's reason. Restart SteamVR; if it persists, collect diagnostics and report it. |
 | SteamVR freeze driver is not running | Close SteamVR, run `install-driver.cmd`, and start SteamVR again. |
 | Driver pose hook: FAILED | Collect diagnostics (below) and report it; freezing cannot work until this is fixed. |
 | Left/Right controller is asleep; its frozen position is held | Nothing: the freeze holds while the controller sleeps, and the hand stays put when it wakes. |
@@ -119,7 +127,7 @@ The Live Log is shown in the window and saved to `%LOCALAPPDATA%\VRControllerFre
 
 ## Uninstall
 
-Close SteamVR, then run `uninstall-driver.cmd`. It removes the driver and its SteamVR settings (backing the settings up first), and the app's saved preferences.
+Close SteamVR, then run `uninstall-driver.cmd`. It removes the driver and its SteamVR settings (backing the settings up first), the Start with SteamVR registration, and the app's saved preferences.
 
 ## Development
 

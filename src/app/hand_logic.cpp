@@ -33,13 +33,35 @@ HandSummary SummariseHand(const HandView& hand) {
     return {{L"Live", Tone::Neutral}, {L"Following the controller.", Tone::Muted}};
 }
 
-Summary SteamVrSummary(bool connected) {
-    return connected ? Summary{L"Connected", Tone::Good} : Summary{L"Not running", Tone::Warning};
+SteamVrStatus ResolveSteamVrStatus(SteamVrStatus reported, bool driverHealthy) {
+    return reported == SteamVrStatus::NotRunning && driverHealthy ? SteamVrStatus::NotConnected : reported;
 }
 
-Summary DriverSummary(bool steamVrConnected, bool driverHealthy) {
+std::wstring SteamVrOutageText(SteamVrStatus status, const std::wstring& errorName) {
+    switch (status) {
+    case SteamVrStatus::Connected: return {};
+    case SteamVrStatus::NotRunning: return L"SteamVR is not running. The app will connect automatically when it starts.";
+    case SteamVrStatus::NoHeadset:
+        return L"SteamVR is running, but no headset is connected. The app will connect automatically when the headset connects.";
+    case SteamVrStatus::NotConnected: break;
+    }
+    return L"SteamVR is running, but it did not accept this app's connection (" + (errorName.empty() ? std::wstring(L"no reason given") : errorName) +
+           L"). The app will keep trying.";
+}
+
+Summary SteamVrSummary(SteamVrStatus status) {
+    switch (status) {
+    case SteamVrStatus::Connected: return {L"Connected", Tone::Good};
+    case SteamVrStatus::NotRunning: return {L"Not running", Tone::Warning};
+    case SteamVrStatus::NoHeadset: return {L"No headset", Tone::Warning};
+    case SteamVrStatus::NotConnected: break;
+    }
+    return {L"Not connected", Tone::Warning};
+}
+
+Summary DriverSummary(bool steamVrRunning, bool driverHealthy) {
     if (driverHealthy) return {L"Running", Tone::Good};
-    if (!steamVrConnected) return {L"Waiting for SteamVR", Tone::Muted};
+    if (!steamVrRunning) return {L"Waiting for SteamVR", Tone::Muted};
     return {L"Not running", Tone::Error};
 }
 

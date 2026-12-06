@@ -45,9 +45,17 @@ struct HandSummary {
     bool operator==(const HandSummary&) const = default;
 };
 
+// The app's connection to SteamVR. NoHeadset and NotConnected both mean SteamVR is running.
+enum class SteamVrStatus { Connected, NotRunning, NoHeadset, NotConnected };
+
+// A healthy driver heartbeat proves SteamVR is running, whatever a refused connection suggested.
+SteamVrStatus ResolveSteamVrStatus(SteamVrStatus reported, bool driverHealthy);
+// The Live Log line for a SteamVR outage; errorName is SteamVR's reason for refusing the connection.
+std::wstring SteamVrOutageText(SteamVrStatus status, const std::wstring& errorName);
+
 HandSummary SummariseHand(const HandView& hand);
-Summary SteamVrSummary(bool connected);
-Summary DriverSummary(bool steamVrConnected, bool driverHealthy);
+Summary SteamVrSummary(SteamVrStatus status);
+Summary DriverSummary(bool steamVrRunning, bool driverHealthy);
 Summary HookSummary(bool driverHealthy, LONG status, LONG error, LONG detail);
 // The controller holding a hand role, for its card.
 std::wstring DeviceLabel(LONG deviceIndex, const std::wstring& modelName);

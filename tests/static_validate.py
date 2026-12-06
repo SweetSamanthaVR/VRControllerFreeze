@@ -62,7 +62,7 @@ checks = {
     'scripts read the version from CMakeLists.txt': "'CMakeLists.txt'" in paths and '$ProductVersion' in paths,
     'README does not repeat the version': version is not None and version not in text('README.md'),
     # Driver.
-    'shared layout v1': 'kSharedVersion = 1' in shared and 'VRControllerFreeze.State.v1' in shared,
+    'shared layout v2': 'kSharedVersion = 2' in shared and 'VRControllerFreeze.State.v2' in shared,
     'dependencies pinned by hash': cmake.count('URL_HASH SHA256=') == 2,
     'hooks TrackedDevicePoseUpdated': 'kPoseUpdatedSlot = 1' in hook and 'MH_CreateHook' in hook and 'MH_EnableHook' in hook,
     'hook passes through foreign pose layouts': 'poseSize != sizeof(vr::DriverPose_t)' in hook,
@@ -84,7 +84,9 @@ checks = {
     'app split into modules': all((ROOT / 'src' / 'app' / f).is_file() for f in
                                   ('app.cpp', 'hand_logic.cpp', 'driver_link.cpp', 'steamvr_client.cpp', 'app_log.cpp', 'main_window.cpp')),
     'app identifies itself by real PID': 'IdentifyApplication(::GetCurrentProcessId(), kAppKey)' in app,
-    'app logs SteamVR outage once': 'steamVrOutageLogged_' in app,
+    'app logs each SteamVR outage once': 'loggedSteamVrStatus_' in app and 'SteamVrOutageText' in app,
+    'app tells a missing headset from SteamVR not running': 'VRInitError_Init_NoServerForBackgroundApp' in app
+                                                            and 'VRInitError_Init_HmdNotFound' in app,
     'app rotates log during a session': 'GetFileSizeEx' in app,
     'app publishes hand-role targets': 'GetTrackedDeviceIndexForControllerRole' in app,
     'app warns when a frozen hand moves': 'FrozenRoleMonitor' in app and 'Not in effect' in app,
@@ -97,8 +99,12 @@ checks = {
     'controller toggle is a long press': binding_inputs == {'long'},
     'hand cards and status pills from tested logic': 'SummariseHand' in app and 'WindowView' in app and 'BS_OWNERDRAW' in app,
     'dark mode by default with a light mode': 'DWMWA_USE_IMMERSIVE_DARK_MODE' in app and 'DarkMode_Explorer' in app
-                                                 and 'Command::ToggleTheme' in app and 'value = 1' in app,
+                                                 and 'Command::ToggleTheme' in app and 'LoadFlag(L"DarkMode", true)' in app,
     'uninstaller removes app preferences': 'Software' in uninstall and 'VRControllerFreeze' in uninstall and 'Remove-Item' in uninstall,
+    'app can start with SteamVR': json.loads(text('assets/vrcontrollerfreeze.vrmanifest'))['applications'][0]['is_dashboard_overlay'] is True
+                                  and 'SetApplicationAutoLaunch(kAppKey' in app,
+    'installer removes Start with SteamVR registrations from other folders': 'Remove-AppManifestRegistrations $steamRoot (Join-Path $AppRoot' in install,
+    'uninstaller removes Start with SteamVR': 'Remove-AppManifestRegistrations $steamRoot $null' in uninstall and '.vrappconfig' in uninstall,
     # Tests and tooling.
     'app logic unit tests built': 'add_executable(app_logic_tests' in cmake,
     'harness refuses a live session': 'OpenFileMappingW' in harness,

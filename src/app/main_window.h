@@ -10,7 +10,10 @@
 
 namespace vr_controller_freeze::app {
 
-enum class Command { ToggleLeft, ToggleRight, ToggleBoth, EmergencyRelease, Bindings, Diagnostics, OpenLogFolder, ClearLog, ToggleTheme };
+enum class Command {
+    ToggleLeft, ToggleRight, ToggleBoth, EmergencyRelease, Bindings, ToggleAutoFreeze, ToggleAutoStart,
+    Diagnostics, OpenLogFolder, ClearLog, ToggleTheme
+};
 
 // One hand's card.
 struct HandPanelView {
@@ -29,6 +32,9 @@ struct WindowView {
     Summary hook;
     HandPanelView left;
     HandPanelView right;
+    bool autoFreeze = false;
+    bool autoStart = false;
+    bool autoStartAvailable = false; // SteamVR is connected, so Start with SteamVR can be changed
     bool operator==(const WindowView&) const = default;
 };
 
@@ -51,6 +57,8 @@ public:
     ~MainWindow();
 
     bool Create(HINSTANCE instance, const std::wstring& title, bool darkMode, Callbacks callbacks);
+    // Brings an already running instance's window to the front. Returns false if there is none.
+    static bool ActivateExisting();
     void Show(int showCommand);
     // Runs the message loop until the window closes and returns the exit code.
     int RunMessageLoop();
@@ -94,6 +102,8 @@ private:
     HWND bothButton_ = nullptr;
     HWND bindingsButton_ = nullptr;
     HWND releaseButton_ = nullptr;
+    HWND autoFreezeButton_ = nullptr;
+    HWND autoStartButton_ = nullptr;
     HWND log_ = nullptr;
     HWND diagnosticsButton_ = nullptr;
     HWND openLogButton_ = nullptr;

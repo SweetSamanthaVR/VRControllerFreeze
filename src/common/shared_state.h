@@ -25,8 +25,8 @@ namespace vr_controller_freeze {
 // Bump kSharedVersion and the mapping name together whenever SharedState's layout or meaning changes,
 // so a mismatched app and driver never share memory.
 inline constexpr LONG kSharedMagic = 0x46435653; // "SVCF" in memory order
-inline constexpr LONG kSharedVersion = 1;
-inline constexpr wchar_t kSharedMappingName[] = L"Local\\VRControllerFreeze.State.v1";
+inline constexpr LONG kSharedVersion = 2;
+inline constexpr wchar_t kSharedMappingName[] = L"Local\\VRControllerFreeze.State.v2";
 inline constexpr LONG kInvalidDeviceIndex = -1;
 
 // State of the driver's hook on IVRServerDriverHost::TrackedDevicePoseUpdated. The hook is only

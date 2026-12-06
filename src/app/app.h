@@ -44,6 +44,8 @@ private:
 
     void Log(LogLevel level, const std::wstring& message) { log_.Write(level, message); }
     void ConnectSteamVr();
+    void SetAutoFreeze(bool enabled);
+    void ToggleAutoStart();
     void UpdateHandTarget(Hand& hand);
     HandView View(const Hand& hand) const { return link_.View(hand.left, hand.device); }
 
@@ -70,8 +72,10 @@ private:
     EmergencyReleaseMonitor emergencyRelease_{kEmergencyReleaseTimeoutMs};
     DWORD lastReconnectAttemptMs_ = 0;
     DWORD lastObserveMs_ = 0;
-    bool steamVrOutageLogged_ = false;
+    SteamVrStatus loggedSteamVrStatus_ = SteamVrStatus::Connected; // the outage last logged, or Connected
     bool darkMode_ = true;
+    bool autoFreeze_ = false;
+    bool startWithSteamVr_ = false; // saved preference; SteamVR's own flag is shown once connected
     int lastDriverHealthy_ = -1;
     LONG lastHookStatus_ = -1;
 };

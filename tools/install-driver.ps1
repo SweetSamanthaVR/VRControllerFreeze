@@ -64,6 +64,14 @@ try {
     throw
 }
 
+# Start with SteamVR registrations left by a copy in another folder would start that copy instead.
+try {
+    $appConfigBackup = Remove-AppManifestRegistrations $steamRoot (Join-Path $AppRoot $AppManifestName)
+    if ($appConfigBackup) { Write-Host 'Removed Start with SteamVR registrations from other folders; turn it on again in the app if you use it.' -ForegroundColor Yellow }
+} catch {
+    Write-Warning "The driver is installed, but Start with SteamVR registrations from other folders could not be removed: $_"
+}
+
 Write-Host ''
 Write-Host "$ProductName v$ProductVersion installed." -ForegroundColor Green
 Write-Host "SteamVR: $steamVR"
