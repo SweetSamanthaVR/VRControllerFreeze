@@ -26,6 +26,8 @@ public:
     // Starts a session from a clean slate: heartbeat first, so the driver treats the new requests
     // as live, then no hand requested and fresh request sequences.
     void BeginSession();
+    // While set, the driver holds a hand's last tracked pose whenever its controller sleeps or stops tracking.
+    void SetAutoFreeze(bool enabled);
     // Releases every hand and stops the heartbeat so the driver's watchdog also lets go.
     void EndSession();
     void Heartbeat();

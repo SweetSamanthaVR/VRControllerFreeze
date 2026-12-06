@@ -32,6 +32,10 @@ int App::Run(HINSTANCE instance, int showCommand) {
     }
     link_.BeginSession();
     for (Hand* hand : {&left_, &right_}) hand->ack.Ignore(link_.RequestSequence(hand->left));
+    // --auto-freeze turns auto-freeze on for this run without changing the saved preference.
+    const bool autoFreezeArgument = std::wstring(::GetCommandLineW()).find(L"--auto-freeze") != std::wstring::npos;
+    SetAutoFreeze(autoFreezeArgument || LoadAutoFreeze());
+    startWithSteamVr_ = LoadStartWithSteamVr();
     ConnectSteamVr();
 
     const std::wstring title = std::wstring(kProductName) + L" v" APP_VERSION;
@@ -88,6 +92,11 @@ void App::OnCommand(Command command) {
     case Command::Diagnostics: ShowDiagnostics(); break;
     case Command::OpenLogFolder: OpenLogFolder(); break;
     case Command::ClearLog: log_.Clear(); break;
+    case Command::ToggleAutoFreeze:
+        SetAutoFreeze(!autoFreeze_);
+        SaveAutoFreeze(autoFreeze_);
+        break;
+    case Command::ToggleAutoStart: ToggleAutoStart(); break;
     case Command::ToggleTheme:
         darkMode_ = !darkMode_;
         window_.SetDarkMode(darkMode_);
@@ -97,18 +106,52 @@ void App::OnCommand(Command command) {
     RefreshUi();
 }
 
-// Logs a SteamVR outage once, not on every retry.
+// Logs each kind of SteamVR outage once, not on every retry.
 void App::ConnectSteamVr() {
     lastReconnectAttemptMs_ = ::GetTickCount();
     std::vector<std::wstring> warnings;
-    if (steamVr_.Connect(warnings)) {
-        steamVrOutageLogged_ = false;
+    if (steamVr_.Connect(startWithSteamVr_, warnings)) {
+        loggedSteamVrStatus_ = SteamVrStatus::Connected;
         Log(LogLevel::Info, L"Connected to SteamVR.");
         for (const std::wstring& warning : warnings) Log(LogLevel::Warn, warning);
-    } else if (!steamVrOutageLogged_) {
-        steamVrOutageLogged_ = true;
-        Log(LogLevel::Warn, L"SteamVR is not running. The app will connect automatically when it starts.");
+        // SteamVR's own setting wins: it can also be changed in SteamVR's startup settings.
+        const bool autoStart = steamVr_.AutoStart();
+        if (autoStart != startWithSteamVr_) {
+            startWithSteamVr_ = autoStart;
+            SaveStartWithSteamVr(autoStart);
+        }
+        return;
     }
+    const SteamVrStatus status = ResolveSteamVrStatus(steamVr_.Status(), link_.DriverHealthy());
+    if (status != loggedSteamVrStatus_) {
+        loggedSteamVrStatus_ = status;
+        Log(LogLevel::Warn, SteamVrOutageText(status, steamVr_.FailureName()));
+    }
+}
+
+void App::SetAutoFreeze(bool enabled) {
+    const bool changed = enabled != autoFreeze_;
+    autoFreeze_ = enabled;
+    link_.SetAutoFreeze(enabled);
+    if (changed) Log(LogLevel::Info, enabled ? L"Auto-freeze is on: each hand holds its last tracked position while its controller is asleep or not tracking."
+                                : L"Auto-freeze is off.");
+}
+
+void App::ToggleAutoStart() {
+    if (!steamVr_.Connected()) {
+        Log(LogLevel::Error, L"Start with SteamVR can only be changed while SteamVR is connected.");
+        return;
+    }
+    const bool enable = !steamVr_.AutoStart();
+    const std::wstring error = steamVr_.SetAutoStart(enable);
+    if (!error.empty()) {
+        Log(LogLevel::Error, L"SteamVR could not change Start with SteamVR: " + error + L".");
+        return;
+    }
+    startWithSteamVr_ = enable;
+    SaveStartWithSteamVr(enable);
+    Log(LogLevel::Info, enable ? L"Start with SteamVR is on: SteamVR will start this app whenever SteamVR starts."
+                               : L"Start with SteamVR is off.");
 }
 
 // Publishes which device holds the hand role. The driver freezes whichever device this names at
@@ -275,9 +318,13 @@ void App::ObserveAck(Hand& hand) {
 void App::RefreshUi() {
     const bool connected = steamVr_.Connected();
     const bool healthy = link_.DriverHealthy();
+    const SteamVrStatus status = ResolveSteamVrStatus(steamVr_.Status(), healthy);
     WindowView view;
-    view.steamVr = SteamVrSummary(connected);
-    view.driver = DriverSummary(connected, healthy);
+    view.steamVr = SteamVrSummary(status);
+    view.driver = DriverSummary(status != SteamVrStatus::NotRunning, healthy);
+    view.autoFreeze = autoFreeze_;
+    view.autoStart = startWithSteamVr_;
+    view.autoStartAvailable = connected;
     view.hook = HookSummary(healthy, link_.HookStatusValue(), link_.HookFailureStep(), link_.HookFailureDetail());
     for (const Hand* hand : {&left_, &right_}) {
         const HandView state = View(*hand);
@@ -295,7 +342,10 @@ void App::ShowDiagnostics() {
     const bool healthy = link_.DriverHealthy();
     std::wstringstream text;
     text << kProductName << L" v" APP_VERSION L"\nShared memory layout: v" << kSharedVersion
-         << L"\nSteamVR connected: " << (steamVr_.Connected() ? L"yes" : L"no")
+         << L"\nSteamVR: " << SteamVrSummary(ResolveSteamVrStatus(steamVr_.Status(), healthy)).text
+         << (steamVr_.Connected() ? std::wstring() : L" (" + steamVr_.FailureName() + L")")
+         << L"\nAuto-freeze: " << (autoFreeze_ ? L"on" : L"off")
+         << L"\nStart with SteamVR: " << (startWithSteamVr_ ? L"on" : L"off")
          << L"\nDriver heartbeat healthy: " << (healthy ? L"yes" : L"no (driver values below are from its last run)")
          << L"\nPose hook: " << link_.HookStatusDescription();
     for (const Hand* hand : {&left_, &right_}) {

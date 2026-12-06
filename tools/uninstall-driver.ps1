@@ -39,12 +39,25 @@ if (Test-Path -LiteralPath $settingsPath) {
     }
 }
 
-# The app's own preferences (the dark/light choice).
+# Start with SteamVR: the app's manifest registrations and its auto-launch flag.
+try {
+    $appConfigBackup = Remove-AppManifestRegistrations $steamRoot $null
+    if ($appConfigBackup) { Write-Host "Start with SteamVR registration removed. App config backup: $appConfigBackup" }
+    $appSettingsPath = Join-Path (Join-Path (Join-Path $steamRoot 'config') 'vrappconfig') "$AppKey.vrappconfig"
+    if (Test-Path -LiteralPath $appSettingsPath) {
+        Remove-Item -LiteralPath $appSettingsPath -Force
+        Write-Host 'Start with SteamVR setting removed.'
+    }
+} catch {
+    Write-Warning "Start with SteamVR could not be fully removed; turn it off in SteamVR's startup settings: $_"
+}
+
+# The app's own preferences (theme, auto-freeze and Start with SteamVR).
 $preferencesKey = 'HKCU:\Software\VRControllerFreeze'
 if (Test-Path -LiteralPath $preferencesKey) {
     Remove-Item -LiteralPath $preferencesKey -Recurse -Force
     Write-Host 'App preferences removed.'
 }
 
-Write-Host "$ProductName driver, its SteamVR settings and the app's preferences removed." -ForegroundColor Green
+Write-Host "$ProductName driver, its SteamVR settings, its Start with SteamVR registration and the app's preferences removed." -ForegroundColor Green
 Write-Host 'activateMultipleDrivers is left unchanged because another SteamVR driver may rely on it.'

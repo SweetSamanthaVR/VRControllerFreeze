@@ -68,7 +68,22 @@ static void TestHandState() {
 }
 
 static void TestStatusSummaries() {
-    CHECK(SteamVrSummary(true).tone == Tone::Good && SteamVrSummary(false).tone == Tone::Warning, "SteamVR pill");
+    CHECK(SteamVrSummary(SteamVrStatus::Connected).text == L"Connected" && SteamVrSummary(SteamVrStatus::Connected).tone == Tone::Good,
+          "SteamVR pill: connected");
+    CHECK(SteamVrSummary(SteamVrStatus::NotRunning).text == L"Not running", "SteamVR pill: not running");
+    CHECK(SteamVrSummary(SteamVrStatus::NoHeadset).text == L"No headset" && SteamVrSummary(SteamVrStatus::NoHeadset).tone == Tone::Warning,
+          "SteamVR pill: running without a headset is not shown as not running");
+    CHECK(SteamVrSummary(SteamVrStatus::NotConnected).text == L"Not connected", "SteamVR pill: running but refused");
+    CHECK(ResolveSteamVrStatus(SteamVrStatus::NotRunning, true) == SteamVrStatus::NotConnected,
+          "a healthy driver heartbeat proves SteamVR is running");
+    CHECK(ResolveSteamVrStatus(SteamVrStatus::NotRunning, false) == SteamVrStatus::NotRunning &&
+              ResolveSteamVrStatus(SteamVrStatus::NoHeadset, true) == SteamVrStatus::NoHeadset,
+          "other SteamVR states are kept");
+    CHECK(Contains(SteamVrOutageText(SteamVrStatus::NoHeadset, L"VRInitError_Init_HmdNotFound"), L"no headset is connected") &&
+              !Contains(SteamVrOutageText(SteamVrStatus::NoHeadset, L""), L"not running"),
+          "outage log: no headset");
+    CHECK(Contains(SteamVrOutageText(SteamVrStatus::NotConnected, L"VRInitError_Init_Unknown"), L"VRInitError_Init_Unknown"),
+          "outage log: an unexpected refusal names SteamVR's reason");
     CHECK(DriverSummary(true, true).tone == Tone::Good, "driver pill: running");
     CHECK(DriverSummary(false, false).tone == Tone::Muted, "driver pill: waiting while SteamVR is closed");
     CHECK(DriverSummary(true, false).tone == Tone::Error, "driver pill: an error when SteamVR runs without it");

@@ -36,7 +36,7 @@ src/app/           VRControllerFreeze.exe
   steamvr_client.*   SteamVR connection, hand roles, toggles, haptics
   app_log.*          Live Log and log file
   main_window.*      window: status pills, hand cards, drawn buttons, DPI-aware layout, dark and light themes
-  settings.*         saved preferences (HKCU\Software\VRControllerFreeze)
+  settings.*         saved preferences: theme, auto-freeze, Start with SteamVR (HKCU\Software\VRControllerFreeze)
 src/version.rc.in  version resource template for both binaries
 tests/             static checks, app logic unit tests, driver harness
 tools/             build, install, uninstall, diagnostics and icon scripts

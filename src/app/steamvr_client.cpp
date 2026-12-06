@@ -8,21 +8,25 @@ namespace {
 constexpr char kAppKey[] = "com.vrcontrollerfreeze.app";
 constexpr char kActionSet[] = "/actions/vrcontrollerfreeze";
 
+std::string ManifestPath() { return Utf8((ExecutableDirectory() / L"vrcontrollerfreeze.vrmanifest").wstring()); }
+
 } // namespace
 
-bool SteamVrClient::Connect(std::vector<std::wstring>& warnings) {
+bool SteamVrClient::Connect(bool permanentManifest, std::vector<std::wstring>& warnings) {
     vr::EVRInitError initError = vr::VRInitError_None;
     system_ = vr::VR_Init(&initError, vr::VRApplication_Background);
     if (!system_ || initError != vr::VRInitError_None) {
         system_ = nullptr;
+        lastInitError_ = initError == vr::VRInitError_None ? vr::VRInitError_Unknown : initError;
         return false;
     }
+    lastInitError_ = vr::VRInitError_None;
 
     const std::filesystem::path root = ExecutableDirectory();
-    const std::string manifest = Utf8((root / L"vrcontrollerfreeze.vrmanifest").wstring());
+    const std::string manifest = ManifestPath();
     const std::string actions = Utf8((root / L"input" / L"actions.json").wstring());
     if (auto* apps = vr::VRApplications()) {
-        const vr::EVRApplicationError addError = apps->AddApplicationManifest(manifest.c_str(), true);
+        const vr::EVRApplicationError addError = apps->AddApplicationManifest(manifest.c_str(), !permanentManifest);
         if (addError != vr::VRApplicationError_None) {
             warnings.push_back(L"SteamVR rejected this app's manifest: " + Widen(apps->GetApplicationsErrorNameFromEnum(addError)) + L".");
         }
@@ -50,10 +54,47 @@ bool SteamVrClient::Connect(std::vector<std::wstring>& warnings) {
     return true;
 }
 
+SteamVrStatus SteamVrClient::Status() const {
+    if (system_) return SteamVrStatus::Connected;
+    switch (lastInitError_) {
+    case vr::VRInitError_Init_NoServerForBackgroundApp: return SteamVrStatus::NotRunning;
+    case vr::VRInitError_Init_HmdNotFound:
+    case vr::VRInitError_Init_HmdNotFoundPresenceFailed: return SteamVrStatus::NoHeadset;
+    default: return SteamVrStatus::NotConnected;
+    }
+}
+
+std::wstring SteamVrClient::FailureName() const {
+    if (system_) return {};
+    const char* name = vr::VR_GetVRInitErrorAsSymbol(lastInitError_);
+    return name ? Widen(name) : std::wstring{};
+}
+
+bool SteamVrClient::AutoStart() const {
+    auto* apps = system_ ? vr::VRApplications() : nullptr;
+    return apps && apps->GetApplicationAutoLaunch(kAppKey);
+}
+
+std::wstring SteamVrClient::SetAutoStart(bool enabled) {
+    auto* apps = system_ ? vr::VRApplications() : nullptr;
+    if (!apps) return L"SteamVR is not connected";
+    if (enabled) {
+        const vr::EVRApplicationError addError = apps->AddApplicationManifest(ManifestPath().c_str(), false);
+        if (addError != vr::VRApplicationError_None) {
+            return L"SteamVR rejected this app's manifest: " + Widen(apps->GetApplicationsErrorNameFromEnum(addError));
+        }
+    }
+    const vr::EVRApplicationError error = apps->SetApplicationAutoLaunch(kAppKey, enabled);
+    if (error != vr::VRApplicationError_None) return Widen(apps->GetApplicationsErrorNameFromEnum(error));
+    if (apps->GetApplicationAutoLaunch(kAppKey) != enabled) return L"SteamVR did not keep the setting";
+    return {};
+}
+
 void SteamVrClient::Disconnect() {
     if (!system_) return;
     vr::VR_Shutdown();
     system_ = nullptr;
+    lastInitError_ = vr::VRInitError_Init_NoServerForBackgroundApp;
     ResetActionHandles();
 }
 

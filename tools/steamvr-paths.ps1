@@ -161,3 +161,28 @@ function Get-RegisteredDriverCopies {
     }
     return $found
 }
+
+# SteamVR keeps permanently registered app manifests in config\appconfig.json and each app's
+# Start with SteamVR flag in config\vrappconfig\<app key>.vrappconfig.
+$AppKey = 'com.vrcontrollerfreeze.app'
+$AppManifestName = 'vrcontrollerfreeze.vrmanifest'
+
+# Removes this app's manifest registrations from appconfig.json, except one at $KeepPath, backing
+# the file up first. Returns the backup path, or $null if nothing needed removing.
+function Remove-AppManifestRegistrations([string]$SteamRoot, [string]$KeepPath) {
+    $appConfigPath = Join-Path (Join-Path $SteamRoot 'config') 'appconfig.json'
+    if (!(Test-Path -LiteralPath $appConfigPath)) { return $null }
+    $appConfig = Read-VRSettings $appConfigPath
+    if ($null -eq $appConfig.PSObject.Properties['manifest_paths']) { return $null }
+    $all = @($appConfig.manifest_paths)
+    $kept = @($all | Where-Object {
+        [string]::IsNullOrWhiteSpace($_) -or
+        -not ((Split-Path -Leaf $_) -ieq $AppManifestName) -or
+        ($KeepPath -and (Test-SamePath $_ $KeepPath))
+    })
+    if ($kept.Count -eq $all.Count) { return $null }
+    $backupPath = Backup-VRSettings $appConfigPath
+    $appConfig.manifest_paths = [object[]]$kept
+    Write-VRSettingsAtomic $appConfig $appConfigPath
+    return $backupPath
+}
