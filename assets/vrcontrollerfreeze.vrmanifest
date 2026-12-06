@@ -8,8 +8,13 @@
       "is_dashboard_overlay": true,
       "action_manifest_path": "input/actions.json",
       "strings": {
+        "en_us": {
+          "name": "VR Controller Freeze",
+          "description": "Freezes a VR controller's position while its buttons, sticks and fingers stay live."
+        },
         "en_GB": {
-          "name": "VR Controller Freeze"
+          "name": "VR Controller Freeze",
+          "description": "Freezes a VR controller's position while its buttons, sticks and fingers stay live."
         }
       }
     }

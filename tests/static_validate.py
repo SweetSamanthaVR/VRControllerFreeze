@@ -103,6 +103,9 @@ checks = {
     'uninstaller removes app preferences': 'Software' in uninstall and 'VRControllerFreeze' in uninstall and 'Remove-Item' in uninstall,
     'app can start with SteamVR': json.loads(text('assets/vrcontrollerfreeze.vrmanifest'))['applications'][0]['is_dashboard_overlay'] is True
                                   and 'SetApplicationAutoLaunch(kAppKey' in app,
+    # SteamVR lists startup overlay apps by their en_us name; other locales alone show a blank entry.
+    'app manifest names the app for SteamVR': json.loads(text('assets/vrcontrollerfreeze.vrmanifest'))['applications'][0]
+                                              .get('strings', {}).get('en_us', {}).get('name') == 'VR Controller Freeze',
     'installer removes Start with SteamVR registrations from other folders': 'Remove-AppManifestRegistrations $steamRoot (Join-Path $AppRoot' in install,
     'uninstaller removes Start with SteamVR': 'Remove-AppManifestRegistrations $steamRoot $null' in uninstall and '.vrappconfig' in uninstall,
     # Tests and tooling.
